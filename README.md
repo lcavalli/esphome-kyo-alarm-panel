@@ -33,7 +33,7 @@ equivalent circuit; this ESP32 version has not been tried on a panel yet.
 
 ![Circuit of the adapter: DC-DC converter, ESP32 DEVKIT V1 DOIT and MAX3232](images/circuit.png)
 
-- **Power supply** (left): a step-down DC-DC converter takes the +13.5 V of the panel and feeds the `VIN` pin of
+- **Power supply** (left): a step-down DC-DC converter takes the +13.8 V of the panel and feeds the `VIN` pin of
   the ESP32 board (5 V).
 - **ESP32** (center): an ESP32 DEVKIT V1 DOIT, 36-pin version (`esp32doit-devkit-v1` in ESPHome). The panel is on
   UART 2, `GPIO17` (TX) and `GPIO16` (RX); UART 0 stays on the USB port, for flashing and logs.
