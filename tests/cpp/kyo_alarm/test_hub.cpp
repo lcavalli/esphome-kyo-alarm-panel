@@ -402,6 +402,14 @@ TEST_F(HubTest, PublishesPanelInfo) {
   EXPECT_EQ(firmware.state, "2.13");
 }
 
+TEST_F(HubTest, PublishesTheComponentVersionAtSetup) {
+  text_sensor::TextSensor version;
+  this->hub_.set_component_version("v1.2.3");
+  this->hub_.set_component_version_text_sensor(&version);
+  this->hub_.setup();
+  EXPECT_EQ(version.state, "v1.2.3");
+}
+
 TEST_F(HubTest, ReadsThePartitionsAgainWhenTheReadFails) {
   this->panel_.silent_addresses.push_back(KYO_REG_PARTITIONS);
   this->poll();

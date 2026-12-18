@@ -3,18 +3,21 @@
 from conftest import TIME, TWO_UARTS, WRONG_UART
 
 
-def test_minimal(esphome):
+def test_minimal(esphome, hub_module, monkeypatch):
+    monkeypatch.setattr(hub_module, "component_version", lambda path: "v1.2.3")
     generated = esphome.generate("kyo_alarm:\n  id: kyo\n")
     assert generated.calls("kyo") == [
         "set_update_interval(1000)",
         "set_uart_parent(uart_bus)",
         'set_model("KYO32G", 32)',
+        'set_component_version("v1.2.3")',
     ]
     assert "USE_KYO_ALARM_EVENT_LOG" not in generated.defines
     assert "USE_KYO_ALARM_EVENT_LANGUAGE_IT" not in generated.defines
 
 
-def test_options(esphome):
+def test_options(esphome, hub_module, monkeypatch):
+    monkeypatch.setattr(hub_module, "component_version", lambda path: "v1.2.3")
     generated = esphome.generate(
         TIME
         + """
@@ -33,6 +36,7 @@ kyo_alarm:
         "set_update_interval(2000)",
         "set_uart_parent(uart_bus)",
         'set_model("KYO32G", 32)',
+        'set_component_version("v1.2.3")',
         "set_time(host_time)",
         "set_clock_max_drift(60)",
         "add_on_event_callback(esphome__lambdaaction_id__fn)",

@@ -31,3 +31,5 @@ text_sensor:
       name: Firmware version
     partition_status:
       name: Partition status
+    component_version:
+      name: Component version

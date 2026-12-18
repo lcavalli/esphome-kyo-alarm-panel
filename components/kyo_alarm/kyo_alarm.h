@@ -120,6 +120,8 @@ class KyoAlarmComponent : public uart::UARTDevice, public PollingComponent {
     this->model_ = model;
     this->max_zones_ = max_zones;
   }
+  /// Release of this component the firmware was built from (git tag, branch@commit or commit), set at code generation
+  void set_component_version(const char *version) { this->component_version_ = version; }
   void register_listener(KyoAlarmListener *listener) { this->listeners_.push_back(listener); }
 #ifdef USE_TEXT_SENSOR
   void set_panel_model_text_sensor(text_sensor::TextSensor *sensor) { this->panel_model_text_sensor_ = sensor; }
@@ -128,6 +130,9 @@ class KyoAlarmComponent : public uart::UARTDevice, public PollingComponent {
   }
   void set_partition_status_text_sensor(text_sensor::TextSensor *sensor) {
     this->partition_status_text_sensor_ = sensor;
+  }
+  void set_component_version_text_sensor(text_sensor::TextSensor *sensor) {
+    this->component_version_text_sensor_ = sensor;
   }
 #ifdef USE_KYO_ALARM_EVENT_LOG
   void set_last_event_text_sensor(text_sensor::TextSensor *sensor) { this->last_event_text_sensor_ = sensor; }
@@ -250,12 +255,14 @@ class KyoAlarmComponent : public uart::UARTDevice, public PollingComponent {
   void notify_listeners_();
 
   const char *model_{""};
+  const char *component_version_{"unknown"};
   uint8_t max_zones_{KYO_MAX_ZONES};
   std::vector<KyoAlarmListener *> listeners_;
 #ifdef USE_TEXT_SENSOR
   text_sensor::TextSensor *panel_model_text_sensor_{nullptr};
   text_sensor::TextSensor *firmware_version_text_sensor_{nullptr};
   text_sensor::TextSensor *partition_status_text_sensor_{nullptr};
+  text_sensor::TextSensor *component_version_text_sensor_{nullptr};
 #ifdef USE_KYO_ALARM_EVENT_LOG
   text_sensor::TextSensor *last_event_text_sensor_{nullptr};
 #endif
