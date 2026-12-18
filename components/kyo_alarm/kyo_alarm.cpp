@@ -62,20 +62,27 @@ void KyoAlarmComponent::setup() {
     this->time_->add_on_time_sync_callback([this]() { this->on_time_sync_(); });
   }
 #endif
+#ifdef USE_TEXT_SENSOR
+  // Known at build time, published once
+  if (this->component_version_text_sensor_ != nullptr)
+    this->component_version_text_sensor_->publish_state(this->component_version_);
+#endif
   this->disable_loop();
 }
 
 void KyoAlarmComponent::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "KYO Alarm:\n"
+                "  Component version: %s\n"
                 "  Model: %s\n"
                 "  Zones: %u",
-                this->model_, this->max_zones_);
+                this->component_version_, this->model_, this->max_zones_);
   LOG_UPDATE_INTERVAL(this);
 #ifdef USE_TEXT_SENSOR
   LOG_TEXT_SENSOR("  ", "Panel model", this->panel_model_text_sensor_);
   LOG_TEXT_SENSOR("  ", "Firmware version", this->firmware_version_text_sensor_);
   LOG_TEXT_SENSOR("  ", "Partition status", this->partition_status_text_sensor_);
+  LOG_TEXT_SENSOR("  ", "Component version", this->component_version_text_sensor_);
 #ifdef USE_KYO_ALARM_EVENT_LOG
   LOG_TEXT_SENSOR("  ", "Last event", this->last_event_text_sensor_);
 #endif

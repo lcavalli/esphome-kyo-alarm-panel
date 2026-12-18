@@ -137,6 +137,8 @@ text_sensor:
       name: "Partition status"   # see Configuring the arming modes
     last_event:
       name: "Last event"         # see Event log
+    component_version:
+      name: "Component version"  # see Component version
 ```
 
 Every entity accepts the full schema of its domain (`name`, `icon`, `internal`, filters, ...). With more than
@@ -162,7 +164,7 @@ one `kyo_alarm` hub, set `kyo_alarm_id` on each platform.
 | `binary_sensor` | `communication` (off after 3 failed requests, see [Communication loss](#communication-loss)); warnings `mains_failure`, `bpi_missing`, `fuse_fault`, `low_battery`, `phone_line_fault`, `default_codes`, `wireless_fault`; tampers `tamper_zone`, `tamper_false_key`, `tamper_bpi`, `tamper_system`, `tamper_rf_jam`, `tamper_wireless`; `zones`, a list of `zone` with `sensor`, `tamper`, `alarm_memory`, `tamper_memory`. |
 | `switch` | `passthrough`, turns the passthrough on and off (requires `passthrough` on the hub); `zones`, a list of `zone` with `bypass`. |
 | `button` | `reset_memory`, resets alarm and tamper memories; `sync_clock`, sets the panel clock from the time source now, regardless of `clock_max_drift` (requires `time_id` on the hub). |
-| `text_sensor` | `panel_model`, `firmware_version`; `partition_status`, the partitions armed with each arming type, see [Configuring the arming modes](#configuring-the-arming-modes); `last_event`, the last event of the panel event log, see [Event log](#event-log). |
+| `text_sensor` | `panel_model`, `firmware_version`; `partition_status`, the partitions armed with each arming type, see [Configuring the arming modes](#configuring-the-arming-modes); `last_event`, the last event of the panel event log, see [Event log](#event-log); `component_version`, the release of this component the firmware was built from, see [Component version](#component-version). |
 
 ### Arming modes
 
@@ -340,6 +342,20 @@ automation:
         data:
           message: "{{ trigger.event.data.description }} {{ trigger.event.data.name }}"
 ```
+
+### Component version
+
+The `component_version` text sensor reports the release of this component the firmware was built from, read from
+git when the firmware is compiled; the configuration log prints it too, without the text sensor:
+
+| `external_components` source | Component version |
+| --- | --- |
+| `github://lcavalli/esphome-kyo-alarm-panel@v1.3.0` | `v1.3.0` |
+| `github://lcavalli/esphome-kyo-alarm-panel@main`, or without a ref | `main@4622142` |
+| A commit, or a pull request (`@refs/pull/40/head`) | `4622142` |
+| A local path | The tag of the commit checked out, otherwise `<branch>@<commit>`; `-dirty` with uncommitted changes. |
+
+It is `unknown` when git is not available.
 
 ### Raw reads (diagnostics)
 

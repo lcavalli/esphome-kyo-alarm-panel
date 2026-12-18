@@ -1,3 +1,7 @@
+from pathlib import Path
+import re
+import subprocess
+
 from esphome import automation
 import esphome.codegen as cg
 from esphome.components import time, uart
@@ -43,6 +47,71 @@ LANGUAGES = ["en", "it"]
 def enable_event_log():
     """Compile in the event log, used by the last_event text sensor and the on_event automations."""
     cg.add_define("USE_KYO_ALARM_EVENT_LOG")
+
+
+# A line of .git/FETCH_HEAD: "<sha>\t[not-for-merge]\t[tag |branch ]'<name>' of <url>", without a kind for a commit
+# or another ref, e.g. refs/pull/1/head
+FETCH_HEAD_LINE = re.compile(r"[^\t]*\t[^\t]*\t(?:(tag|branch) )?'([^']*)' of ")
+
+
+def _git(path, *args):
+    """The output of a git command run in `path`, None if it fails (git missing, not a repository, ...)."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(path), *args],
+            capture_output=True,
+            encoding="utf-8",
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def component_version(path):
+    """The release of the component in `path` the firmware is built from: the tag of the external_components source
+    (github://lcavalli/esphome-kyo-alarm-panel@v1.3.0 -> "v1.3.0"), otherwise "<branch>@<commit>", or the commit
+    alone when the branch is unknown. "-dirty" is added when tracked files were changed, "unknown" without git.
+    """
+    info = _git(
+        path,
+        "rev-parse",
+        "--is-shallow-repository",
+        "--absolute-git-dir",
+        "--short",
+        "HEAD",
+    )
+    if info is None:
+        return "unknown"
+    shallow, git_dir, commit = info.splitlines()
+    # --no-optional-locks: do not refresh the index of a checkout that may be in use
+    changed = _git(
+        path, "--no-optional-locks", "status", "--porcelain", "--untracked-files=no"
+    )
+    dirty = "-dirty" if changed else ""
+
+    fetch_head = Path(git_dir) / "FETCH_HEAD"
+    if shallow == "true" and fetch_head.is_file():
+        # Cloned by external_components with a ref (or refreshed): `git clone --depth=1`, then
+        # `git fetch --depth=1 origin <ref>` and `git reset --hard FETCH_HEAD`. That does not create the tag locally,
+        # its name is only in FETCH_HEAD, and the local branch stays the default one whatever the ref
+        if _git(path, "rev-parse", "--short", "FETCH_HEAD^{commit}") != commit:
+            # Moved since the fetch (e.g. ESPHome restored the previous commit after a failed update)
+            return commit + dirty
+        match = FETCH_HEAD_LINE.match(fetch_head.read_text(encoding="utf-8"))
+        kind, ref = match.groups() if match else (None, None)
+        if kind == "tag":
+            return ref + dirty
+        if kind != "branch":
+            ref = None
+    else:
+        # A full checkout (a local source), or a clone of the default branch: None when detached
+        ref = _git(path, "symbolic-ref", "--short", "-q", "HEAD")
+
+    if tag := _git(path, "describe", "--tags", "--exact-match", "HEAD"):
+        return tag + dirty
+    return f"{ref}@{commit}{dirty}" if ref else commit + dirty
 
 
 def validate_unique_zones(zones):
@@ -156,6 +225,7 @@ async def to_code(config):
 
     model = config[CONF_MODEL]
     cg.add(var.set_model(model, MODELS[model]))
+    cg.add(var.set_component_version(component_version(Path(__file__).parent)))
 
     if time_id := config.get(CONF_TIME_ID):
         cg.add(var.set_time(await cg.get_variable(time_id)))

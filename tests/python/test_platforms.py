@@ -202,12 +202,16 @@ text_sensor:
     partition_status:
       id: partition_status
       name: Partition status
+    component_version:
+      id: component_version
+      name: Component version
 """
     )
-    assert generated.calls("kyo")[-3:] == [
+    assert generated.calls("kyo")[-4:] == [
         "set_panel_model_text_sensor(panel_model)",
         "set_firmware_version_text_sensor(firmware_version)",
         "set_partition_status_text_sensor(partition_status)",
+        "set_component_version_text_sensor(component_version)",
     ]
     assert "USE_KYO_ALARM_EVENT_LOG" not in generated.defines
 

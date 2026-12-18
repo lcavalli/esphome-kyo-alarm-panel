@@ -165,6 +165,8 @@ text_sensor:
       name: Partition status
     last_event:
       name: Last event
+    component_version:
+      name: Component version
   - platform: kyo_alarm
     kyo_alarm_id: kyo_2
     panel_model:
